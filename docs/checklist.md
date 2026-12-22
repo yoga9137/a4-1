@@ -213,7 +213,8 @@ test
 # "test"라는 글자가 담긴 readonly.txt 파일을 현재 위치에 생성.
 echo "test" > readonly.txt
 
-# 'readonly.txt' 파일의 권한을 444 (r--r--r--)로 변경함. 소유자, 그룹, 기타 사용자 모두 읽기(4)만 가능하고 쓰기·수정은 불가능한 상태.
+# 'readonly.txt' 파일의 권한을 444 (r--r--r--)로 변경함.
+# 소유자, 그룹, 기타 사용자 모두 읽기(4)만 가능하고 쓰기·수정은 불가능한 상태.
 hcv70714678@GNIA-C202-D06:/srv/practice$ chmod 444 readonly.txt
 hcv70714678@GNIA-C202-D06:/srv/practice$ ls -l readonly.txt
 -r--r--r-- 1 hcv70714678 hcv70714678 5 Dec 22 20:42 readonly.txt
@@ -222,7 +223,8 @@ hcv70714678@GNIA-C202-D06:/srv/practice$ ls -l readonly.txt
 hcv70714678@GNIA-C202-D06:/srv/practice$ ls -ld .
 drwxr-xr-x 2 hcv70714678 hcv70714678 4096 Dec 22 20:42 .
 
-# 읽기 전용으로 만든 'readonly.txt' 파일을 삭제함. 쓰기 권한이 없기 때문에 "쓰기 금지된 일반 파일 readonly.txt을(를) 지울까요?"라고 한 번 되묻는데, y를 입력하면 정상적으로 삭제됨.
+# 읽기 전용으로 만든 'readonly.txt' 파일을 삭제함. 쓰기 권한이 없기 때문에
+# "쓰기 금지된 일반 파일 readonly.txt을(를) 지울까요?"라고 한 번 되묻는데, y를 입력하면 정상적으로 삭제됨.
 hcv70714678@GNIA-C202-D06:/srv/practice$ rm readonly.txt
 rm: remove write-protected regular file 'readonly.txt'? y
 
@@ -278,7 +280,9 @@ hcv70714678@GNIA-C202-D06:/srv/practice$ ls -l readonly.txt
 -rw-r--r-- 1 hcv70714678 hcv70714678 5 Dec 22 21:16 readonly.txt
 
 # readonly.txt 파일 삭제. -> "권한이 거부되었습니다"
-# chmod u-w /srv/practice로 디렉터리에 대한 쓰기(w) 권한을 뺐기 때문에,  이후 해당 디렉터리 안에 새 파일을 만들거나(touch, mkdir), 수정하거나, 삭제하려고 할 때 소유자 본인에게도 Permission denied가 뜹니다.(중요함)
+# chmod u-w /srv/practice로 디렉터리에 대한 쓰기(w) 권한을 뺐기 때문에,
+# 이후 해당 디렉터리 안에 새 파일을 만들거나(touch, mkdir), 수정하거나, 삭제하려고 할 때
+# 소유자 본인에게도 Permission denied가 뜹니다.(중요).
 hcv70714678@GNIA-C202-D06:/srv/practice$ rm -rf readonly.txt
 rm: cannot remove 'readonly.txt': Permission denied
 
