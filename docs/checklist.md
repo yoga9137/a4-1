@@ -20,6 +20,8 @@
 | 진입 권한 복구 | `ls -ld locked` | |
 | 프로세스 실행 계정 | `ps -eo user:20,pid,comm` | |
 
+<!-- 굵은줄 표시: $\rule{350px}{1px}$ -->
+
 ### 🗂️ 4-0. 준비
 
 환경은 Ubuntu 22.04 또는 동등한 리눅스 1대이며, `sudo`가 가능한 일반 계정으로 시작한다.
@@ -191,9 +193,9 @@ hcv70714678@GNIA-C202-D06:~$
 
     파일을 생성한 뒤 '읽기 전용(444)'으로 권한을 변경하고, 그럼에도 불구하고 해당 파일이 삭제(rm)되는 현상을 통해 '파일 삭제 권한은 파일 자체가 아니라 상위 폴더에 있다'는 리눅스의 핵심 원리를 확인하는 실습.
 
-권한 `444` 파일을 두 번 삭제해 보고 결과를 비교한다. 두 시도 모두 내 일반 계정으로 한다.
+    권한 `444` 파일을 두 번 삭제해 보고 결과를 비교한다. 두 시도 모두 내 일반 계정으로 한다.
 
-** 시도 1 (그대로 삭제)
+#### 📒 시도 1 (그대로 삭제)
 ```bash
 # /srv/practice/ 폴더로 이동.
 hcv70714678@GNIA-C202-D06:~$ cd /srv/practice/
@@ -230,46 +232,83 @@ total 0
 hcv70714678@GNIA-C202-D06:/srv/practice$
 ```
 
-**▶ 직접 실행**: 시도 2 (상위 디렉토리의 쓰기 권한 제거 후 삭제)
+#### 📒 시도 2 (상위 디렉터리의 쓰기 권한 제거 후 삭제)
 ```bash
-echo "test" > readonly.txt
-chmod 444 readonly.txt
-chmod u-w /srv/practice
-ls -ld /srv/practice
-ls -l readonly.txt
-rm -f readonly.txt
-ls -l
-chmod u+w /srv/practice    # 반드시 되돌리기
-ls -ld /srv/practice
-```
-```text
-(여기에 출력 붙여넣기)
+hcv70714678@GNIA-C202-D06:/srv/practice$ echo "test" > readonly.txt
+
+# 'readonly.txt' 파일권한 확인.
+hcv70714678@GNIA-C202-D06:/srv/practice$ ls -al readonly.txt
+-rw-r--r-- 1 hcv70714678 hcv70714678 5 Dec 22 21:16 readonly.txt
 ```
 
-**결과 비교**
+### * _*chmod u-w /srv/practice*_
+/srv/practice 디렉터리에서 소유자(User)의 쓰기(Write) 권한을 제거하라는 리눅스 명령.
 
-> **참고값**: Ubuntu 24.04의 별도 환경에서 실행한 결과다. 내 서버에서 직접 실행해 확인하고, 다르면 내 결과로 고친다.
+명령어를 구성하는 각 요소의 의미는 다음과 같습니다.
+
+• chmod: 파일이나 디렉터리의 권한(모드)을 변경하는 명령어 (change mode)
+
+• u: 대상 지정 — 소유자(User)를 의미합니다.  
+    • u: 소유자 (user)  
+    • g: 그룹 (group)  
+    • o: 기타 사용자 (others)  
+    • a: 모든 사용자 (all)  
+
+• -: 동작 지정 — 해당 권한을 제거합니다. (+는 추가, =는 지정)
+
+• w: 권한 종류 — 쓰기(Write) 권한을 의미합니다.  
+    • r: 읽기 (read)  
+    • w: 쓰기 (write)  
+    • x: 실행 및 디렉터리 접근 (execute)  
+
+• /srv/practice: 권한을 변경할 대상 경로입니다.
+
+```bash
+# 디렉터리의 "소유자의 쓰기권한" 변경.
+hcv70714678@GNIA-C202-D06:/srv/practice$ chmod u-w /srv/practice
+
+# 디렉터리의 소유자 권한 확인.('.' 이나 디렉터리명은 동일함).
+hcv70714678@GNIA-C202-D06:/srv/practice$ ls -ld .
+dr-xr-xr-x 2 hcv70714678 hcv70714678 4096 Dec 22 21:16 .
+hcv70714678@GNIA-C202-D06:/srv/practice$ ls -ld /srv/practice/
+dr-xr-xr-x 2 hcv70714678 hcv70714678 4096 Dec 22 21:16 /srv/practice/
+
+# readonly.txt 파일의 소유자 권한 확인.(w:있음).
+hcv70714678@GNIA-C202-D06:/srv/practice$ ls -l readonly.txt
+-rw-r--r-- 1 hcv70714678 hcv70714678 5 Dec 22 21:16 readonly.txt
+
+# readonly.txt 파일 삭제. -> "권한이 거부되었습니다"
+# chmod u-w /srv/practice로 디렉터리에 대한 쓰기(w) 권한을 뺐기 때문에,  이후 해당 디렉터리 안에 새 파일을 만들거나(touch, mkdir), 수정하거나, 삭제하려고 할 때 소유자 본인에게도 Permission denied가 뜹니다.(중요함)
+hcv70714678@GNIA-C202-D06:/srv/practice$ rm -rf readonly.txt
+rm: cannot remove 'readonly.txt': Permission denied
+
+# 디렉터리 접근권한 다시 변경함.
+hcv70714678@GNIA-C202-D06:/srv/practice$ chmod u+w /srv/practice/
+
+# 디렉터리 접근권한 확인.
+hcv70714678@GNIA-C202-D06:/srv/practice$ ls -ld /srv/practice/
+drwxr-xr-x 2 hcv70714678 hcv70714678 4096 Dec 22 21:16 /srv/practice/
+```
+
+#### 📒 결과 비교
 
 | 시도 | 파일이 남았는가 | 거부 메시지 |
 |---|---|---|
 | 1. 그대로 삭제 | 남지 않음 (확인 물음에 `y` 입력 후 삭제) | 없음 |
 | 2. 디렉토리 쓰기 권한 제거 후 삭제 | 남음 | `rm: cannot remove 'readonly.txt': Permission denied` |
 
-**✍ 직접 작성**: 두 결과가 달랐던 이유
-(파일의 권한과 디렉토리의 권한 중 무엇이 삭제 가능 여부를 결정했는지 포함한다.)
+#### ✍ $\color{red}{\text{두 결과가 달랐던 이유}}$
 
->
+> ### _리눅스에서 파일의 생성·삭제·교체는 파일 자체의 권한이 아니라, 상위 디렉터리(/srv/practice)의 "쓰기(w)" 권한에 의해 결정됨._
 
-**rwx 대응표**
-
-> **참고값**: Ubuntu 24.04의 별도 환경에서 실행한 결과다. 내 서버에서 직접 실행해 확인하고, 다르면 내 결과로 고친다.
+#### ✍ $\color{red}{\text{rwx 대응표}}$
 
 | 대상 | r로 할 수 있던 것 | w로 할 수 있던 것 | x로 할 수 있던 것 | 숫자 표기 |
 |---|---|---|---|---|
 | 파일 | 내용 읽기 (`cat`) | 내용 수정 (`>>`) | 직접 실행 (`./파일`, 셸 파일은 r도 필요) | 444 (r만 켜짐) |
 | 디렉토리 | 이름 목록 보기 (`ls`) | 파일 생성·삭제 (x도 필요) | 진입 (`cd`), 안의 파일 접근 | 555 (r, x 켜짐, w 꺼짐) |
 
-### 4-3. 공유 디렉토리 그룹 경계
+### 🗂️ 4-3. 공유 디렉토리 그룹 경계
 
 `/srv/practice/shared`는 `devteam` 구성원만 읽고 쓰게 한다. `2770`의 `770`은 소유자와 그룹만 rwx를 허용하고, 앞의 `2`(setgid)는 안에 만든 파일이 `devteam` 그룹을 이어받게 한다.
 
@@ -309,7 +348,7 @@ sudo -u devuser ls -l /srv/practice/shared   # memo2.txt가 안 생겼는지 확
 
 **✍ 직접 작성**: 소유자, 그룹, 기타 중 어느 자리가 `guestuser`를 거부했는가? 그렇게 판단한 이유는?
 
->
+> ㄹㅇㅁㄹㅇㅁㄹㅇ
 
 ### 4-5. 프로세스 실행 계정 확인
 
@@ -331,4 +370,4 @@ kill <root가_실행한_sleep의_PID>    # 거부 메시지 확인
 
 **✍ 직접 작성**: 두 프로세스의 차이, `kill`이 거부된 이유, `sudo`를 써야 하는 범위
 
->
+> ㄹㅇㅁㄹㅇㅁ
