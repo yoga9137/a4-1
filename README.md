@@ -24,11 +24,11 @@
 
 ```
 a4-1
-|-- docs/
-|   |-- checklist.md          # 산출물 1: 계정과 권한 점검 체크리스트
-|   |-- failure-recovery.md   # 산출물 2: 권한 실패 3종의 재현과 복구
-|   `-- bonus.md              # 보너스: 계정별 접근 범위
-`-- README.md                 # 과제 설명과 문서 안내
+├── docs/
+|   ├── checklist.md          # 산출물 1: 계정과 권한 점검 체크리스트
+|   ├── failure-recovery.md   # 산출물 2: 권한 실패 3종의 재현과 복구
+|   └── bonus.md              # 보너스: 계정별 접근 범위
+└── README.md                 # 과제 설명과 문서 안내
 ```
 
 서버의 실습 경로는 `/srv/practice`, 공유 디렉토리는 `/srv/practice/shared`이다.
