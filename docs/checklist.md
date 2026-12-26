@@ -206,7 +206,7 @@ hcv70714678@GNIA-C202-D06:~$
 
     권한 `444` 파일을 두 번 삭제해 보고 결과를 비교합니다. 두 시도 모두 내 일반 계정으로 합니다.
 
-#### 📒 시도 1 (그대로 삭제)
+#### 📝 시도 1 (그대로 삭제)
 ```bash
 # /srv/practice/ 폴더로 이동.
 hcv70714678@GNIA-C202-D06:~$ cd /srv/practice/
@@ -243,7 +243,7 @@ hcv70714678@GNIA-C202-D06:/srv/practice$ ls -l
 total 0
 ```
 
-#### 📒 시도 2 (상위 폴더의 쓰기 권한 제거 후, 삭제)
+#### 📝 시도 2 (상위 폴더의 쓰기 권한 제거 후, 삭제)
 ```bash
 hcv70714678@GNIA-C202-D06:/srv/practice$ echo "test" > readonly.txt
 
