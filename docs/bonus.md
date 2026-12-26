@@ -119,11 +119,11 @@ guestuser@DESKTOP-G3J6LO3:/srv/practice$ cd shared/
 
 **계정별 접근 범위** (**참고값**: Ubuntu 22.04 환경에서 실행한 결과).
 
-| 계정 | 디렉토리 | 목록 읽기 | 파일 만들기 | 진입 ||
-|---|---|---|---|---||
-| 자기 계정 | /srv/practice | 됨 | 됨 | 됨 ||
-| 자기 계정 | /srv/practice/shared | `ls: cannot open directory '/srv/practice/shared': Permission denied` | `touch: cannot touch '/srv/practice/shared/test_hcv70714678': Permission denied` | `bash: cd: /srv/practice/shared: Permission denied` ||
-| devuser | /srv/practice | 됨 | `touch: cannot touch '/srv/practice/test_devuser': Permission denied` | 됨 ||
-| devuser | /srv/practice/shared | 됨 | 됨 | 됨 ||
-| guestuser | /srv/practice | 됨 | `touch: cannot touch '/srv/practice/test_guestuser': Permission denied` | 됨 ||
-| guestuser | /srv/practice/shared | `ls: cannot open directory '/srv/practice/shared': Permission denied` | `touch: cannot touch '/srv/practice/shared/test_guestuser': Permission denied` | `bash: cd: /srv/practice/shared: Permission denied` ||
+| 계정 | 디렉토리 | 목록 읽기 | 파일 만들기 | 진입 |
+|---|---|---|---|---|
+| 자기 계정 | /srv/practice | 됨 | 됨 | 됨 |
+| 자기 계정 | /srv/practice/shared | `ls: cannot open directory '/srv/practice/shared': Permission denied` | `touch: cannot touch '/srv/practice/shared/test_hcv70714678': Permission denied` | `bash: cd: /srv/practice/shared: Permission denied` |
+| devuser | /srv/practice | 됨 | `touch: cannot touch '/srv/practice/test_devuser': Permission denied` | 됨 |
+| devuser | /srv/practice/shared | 됨 | 됨 | 됨 |
+| guestuser | /srv/practice | 됨 | `touch: cannot touch '/srv/practice/test_guestuser': Permission denied` | 됨 |
+| guestuser | /srv/practice/shared | `ls: cannot open directory '/srv/practice/shared': Permission denied` | `touch: cannot touch '/srv/practice/shared/test_guestuser': Permission denied` | `bash: cd: /srv/practice/shared: Permission denied` |
