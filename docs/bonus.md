@@ -12,31 +12,31 @@
 
 ```bash
 # 내 계정(hcv70714678).
-jmhwang@DESKTOP-G3J6LO3:/srv/practice$ whoami
-jmhwang
+hcv70714678@GNIA-C202-D06:/srv/practice$ whoami
+hcv70714678
 
 # 진입 후, 목록 읽기.
-jmhwang@DESKTOP-G3J6LO3:/srv/practice$ ls -l
+hcv70714678@GNIA-C202-D06:/srv/practice$ ls -l
 total 4
 drwxrws--- 2 root devteam 4096 Dec 26 19:35 shared
 
 # 파일 만들기.
-jmhwang@DESKTOP-G3J6LO3:/srv/practice$ touch test_hcv70714678
-jmhwang@DESKTOP-G3J6LO3:/srv/practice$ ls -l
+hcv70714678@GNIA-C202-D06:/srv/practice$ touch test_hcv70714678
+hcv70714678@GNIA-C202-D06:/srv/practice$ ls -l
 total 4
 drwxrws--- 2 root    devteam 4096 Dec 26 19:35 shared
--rw-r--r-- 1 jmhwang jmhwang    0 Dec 26 20:05 test_hcv70714678
+-rw-r--r-- 1 hcv70714678 hcv70714678    0 Dec 26 20:05 test_hcv70714678
 
 # shared 폴더 읽기.(거부).
-jmhwang@DESKTOP-G3J6LO3:/srv/practice$ ls -l shared/
+hcv70714678@GNIA-C202-D06:/srv/practice$ ls -l shared/
 ls: cannot open directory 'shared/': Permission denied
 
 # shared 폴더의 파일 생성.(거부).
-jmhwang@DESKTOP-G3J6LO3:/srv/practice$ touch shared/test_hcv70714678
+hcv70714678@GNIA-C202-D06:/srv/practice$ touch shared/test_hcv70714678
 touch: cannot touch 'shared/test_hcv70714678': Permission denied
 
 # shared 폴더 진입.(거부).
-jmhwang@DESKTOP-G3J6LO3:/srv/practice$ cd shared/
+hcv70714678@GNIA-C202-D06:/srv/practice$ cd shared/
 bash: cd: shared/: Permission denied
 ```
 
@@ -46,7 +46,7 @@ bash: cd: shared/: Permission denied
 
 ```bash
 # 'devuser' 로 계정 전환.
-jmhwang@DESKTOP-G3J6LO3:/srv/practice$ su - devuser
+hcv70714678@GNIA-C202-D06:/srv/practice$ su - devuser
 Password: 
 devuser@DESKTOP-G3J6LO3:~$ whoami
 devuser
@@ -56,13 +56,13 @@ devuser@DESKTOP-G3J6LO3:~$ cd /srv/practice/
 devuser@DESKTOP-G3J6LO3:/srv/practice$ ls -l
 total 4
 drwxrws--- 2 root    devteam 4096 Dec 26 19:35 shared
--rw-r--r-- 1 jmhwang jmhwang    0 Dec 26 20:05 test_hcv70714678
+-rw-r--r-- 1 hcv70714678 hcv70714678    0 Dec 26 20:05 test_hcv70714678
 
 # 파일 만들기.(거부).
 devuser@DESKTOP-G3J6LO3:/srv/practice$ touch test_devuser
 touch: cannot touch 'test_devuser': Permission denied
 devuser@DESKTOP-G3J6LO3:/srv/practice$ ls -ld .
-drwxr-xr-x 3 jmhwang root 4096 Dec 26 20:05 .
+drwxr-xr-x 3 hcv70714678 root 4096 Dec 26 20:05 .
 
 # shared 폴더 읽기.
 devuser@DESKTOP-G3J6LO3:/srv/practice$ ls -l shared/
@@ -84,7 +84,7 @@ total 0
 
 ```bash
 # 'guestuser' 로 계정 전환.
-jmhwang@DESKTOP-G3J6LO3:/srv$ su - guestuser
+hcv70714678@GNIA-C202-D06:/srv$ su - guestuser
 Password: 
 guestuser@DESKTOP-G3J6LO3:/srv/practice$ whoami
 guestuser
@@ -94,13 +94,13 @@ guestuser@DESKTOP-G3J6LO3:~$ cd /srv/practice/
 guestuser@DESKTOP-G3J6LO3:/srv/practice$ ls -l
 total 4
 drwxrws--- 2 root    devteam 4096 Dec 26 20:22 shared
--rw-r--r-- 1 jmhwang jmhwang    0 Dec 26 20:05 test_hcv70714678
+-rw-r--r-- 1 hcv70714678 hcv70714678    0 Dec 26 20:05 test_hcv70714678
 
 # 파일 만들기.(거부).
 guestuser@DESKTOP-G3J6LO3:/srv/practice$ touch test_guestuser.txt
 touch: cannot touch 'test_guestuser.txt': Permission denied
 guestuser@DESKTOP-G3J6LO3:/srv/practice$ ls -ld .
-drwxr-xr-x 3 jmhwang root 4096 Dec 26 20:05 .
+drwxr-xr-x 3 hcv70714678 root 4096 Dec 26 20:05 .
 
 # shared 폴더 읽기.(거부).
 guestuser@DESKTOP-G3J6LO3:/srv/practice$ ls -l shared/
