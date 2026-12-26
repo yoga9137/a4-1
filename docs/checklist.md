@@ -4,35 +4,35 @@
 
 > **▶ 리눅스 명령어(예:ls, rm)를 실행하려면** 권한에 반드시 'x' 속성이 있어야 됨.
   
-> **▶ 폴더 또는 파일을 누가 소유하고 있는가?(소유자)** 그리고 **어느 그룹**에 소속되어있는가?
+> **▶ 폴더 또는 파일을 누가 소유하고 있는가?(소유자)** 그리고 **어느 그룹**에 소속되어 있는가? 를 먼저 확인할 것.
 
-> **▶ 마지막으로 기타 계정의 권한**에는 무엇이 있는지 잘 확인할 것. 
+> **▶ 마지막으로 기타 계정의 권한(r, w, x)**에는 무엇이 있는지 잘 확인할 것. 
 
 ## 🗂️ 점검 체크리스트
 
 | 항목 | 확인 명령어 | 결과 |
 |---|---|---|
-| 사용자·그룹 생성과 소속 | `id devuser`, `id guestuser` | |
-| 계정 전환 | `su - devuser`, `whoami` | |
-| 실습 디렉토리 권한 | `ls -ld /srv/practice` | |
-| 읽기 전용 파일 삭제 2회 | `rm`, `rm -f`, `ls -l` | |
-| 공유 디렉토리 권한 | `ls -ld /srv/practice/shared` | |
-| 그룹 안 계정 접근 | `cat`, `ls -l` | |
-| 그룹 밖 계정 접근 | `cat`, `touch` | |
-| 읽기 권한 복구 | `ls -l read.txt` | |
-| 실행 권한 복구 | `ls -l run.sh`, `echo $?` | |
-| 진입 권한 복구 | `ls -ld locked` | |
-| 프로세스 실행 계정 | `ps -eo user:20,pid,comm` | |
+| 실습 디렉토리 권한 | `ls -ld /srv/practice` | [4-0](#️-4-0-준비)|
+| 사용자·그룹 생성과 소속 | `id devuser`, `id guestuser` | [4-1](#️-4-1-계정과-그룹-생성)|
+| 계정 전환 | `su - devuser`, `whoami` | [4-1](#️-4-1-계정과-그룹-생성) |
+| 읽기 전용 파일 삭제 2회 | `rm`, `rm -f`, `ls -l` | [4-2](#️-4-2-읽기-전용-파일-삭제-실험) |
+| 공유 디렉토리 권한 | `ls -ld /srv/practice/shared` | [4-3](#️-4-3-공유-디렉토리-그룹-경계) |
+| 그룹 안 계정 접근 | `cat`, `ls -l` | [4-3](#-시도-1-그룹-안-계정성공) |
+| 그룹 밖 계정 접근 | `cat`, `touch` | [4-3](#-시도-2-상위-폴더의-쓰기-권한-제거-후-삭제) |
+| 프로세스 실행 계정 | `ps -eo user:20,pid,comm` | [4-5](#4-5-프로세스-실행-계정-확인)|
+| 읽기 권한 복구 | `ls -l read.txt` | [4-4](failure-recovery.md) |
+| 실행 권한 복구 | `ls -l run.sh`, `echo $?` | [4-4](failure-recovery.md) |
+| 진입 권한 복구 | `ls -ld locked` | [4-4](failure-recovery.md) |
 
 <!-- 굵은줄 표시: $\rule{350px}{1px}$ -->
 
 ### 🗂️ 4-0. 준비
 
-환경은 Ubuntu 22.04 또는 동등한 리눅스 1대이며, `sudo`가 가능한 일반 계정으로 시작한다.
+환경은 Ubuntu 22.04 또는 동등한 리눅스 1대이며, `sudo`가 가능한 일반 계정으로 시작합니다.
 
-컨테이너라면 `--cap-add NET_ADMIN`, 포트 20022·15034를 지정해 만들고, root로 `sudo`, `procps`를 설치한 뒤 일반 계정을 만든다.
+컨테이너라면 `--cap-add NET_ADMIN`, 포트 20022·15034를 지정해 만들고, root로 `sudo`, `procps`를 설치한 뒤 일반 계정을 만듭니다.
 
-`/srv`는 관리자 소유(root)이므로 `sudo`로 만들고 소유자를 내 계정(hcv70714678)으로 바꾼다.
+`/srv`는 관리자 소유(root)이므로 `sudo`로 만들고 소유자를 내 계정(hcv70714678)으로 바꿉니다.
 
 ```bash
 # /srv 소유자 확인.
@@ -100,7 +100,8 @@ devteam:x:1001:
 hcv70714678@GNIA-C202-D06:~$ sudo useradd -m -s /bin/bash devuser
 hcv70714678@GNIA-C202-D06:~$ sudo useradd -m -s /bin/bash guestuser
 
-# 'devuser' 와 'guestuser' 의 비밀번호를 설정.
+# 'devuser' 와 'guestuser' 의 비밀번호를 설정.(테스트용).
+#💡[참고: devuser 비밀번호는 1234, guestuser 비밀번호는 5678]
 hcv70714678@GNIA-C202-D06:~$ sudo passwd devuser
 New password:
 Retype new password:
@@ -110,7 +111,7 @@ New password:
 Retype new password:
 passwd: password updated successfully
 
-# 기존 사용자(devuser)의 설정을 수정(usermod)하여 devteam 그룹에 추가.
+# 'devuser' 의 설정을 수정(usermod)하여 devteam 그룹에 추가.
 # -aG (append Group): 기존에 속해 있던 기본 그룹을 유지하면서(-a) 새로운 보조 그룹(-G)에 추가로 가입.
 # -g : 파일, 폴더 생성 시 자동으로 부여되는 소유 그룹(기본그룹).
 hcv70714678@GNIA-C202-D06:~$ sudo usermod -aG devteam devuser
@@ -126,14 +127,13 @@ hcv70714678@GNIA-C202-D06:~$ id devuser
 uid=1001(devuser) gid=1002(devuser) groups=1002(devuser),1001(devteam)
 hcv70714678@GNIA-C202-D06:~$ id guestuser
 uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
-id guestuser
 ```
 
 ** 계정 전환 확인 **
 
     앞서 만든 'devuser'와 'guestuser' 계정으로 각각 로그인(전환)하여 현재 계정이 정상적으로 바뀌었는지 확인한 뒤, 다시 원래의 기본 계정(hcv70714678)으로 돌아오는 테스트 과정.
 
-    💡[참고: devuser 비밀번호는 1234, guestuser 비밀번호는 5678]
+💡[참고: devuser 비밀번호는 1234, guestuser 비밀번호는 5678]
 
 ```bash
 # 'devuser' 계정으로 로그인.
@@ -204,7 +204,7 @@ hcv70714678@GNIA-C202-D06:~$
 
     파일을 생성한 뒤 '읽기 전용(444)'으로 권한을 변경하고, 그럼에도 불구하고 해당 파일이 삭제(rm)되는 현상을 통해 '파일 삭제 권한은 파일 자체가 아니라 상위 폴더에 있다'는 리눅스의 핵심 원리를 확인하는 실습.
 
-    권한 `444` 파일을 두 번 삭제해 보고 결과를 비교한다. 두 시도 모두 내 일반 계정으로 한다.
+    권한 `444` 파일을 두 번 삭제해 보고 결과를 비교합니다. 두 시도 모두 내 일반 계정으로 합니다.
 
 #### 📒 시도 1 (그대로 삭제)
 ```bash
@@ -241,10 +241,9 @@ rm: remove write-protected regular file 'readonly.txt'? y
 # 'readonly.txt' 파일이 실제로 삭제되었는지 최종 확인.
 hcv70714678@GNIA-C202-D06:/srv/practice$ ls -l
 total 0
-hcv70714678@GNIA-C202-D06:/srv/practice$
 ```
 
-#### 📒 시도 2 (상위 폴더의 쓰기 권한 제거 후 삭제)
+#### 📒 시도 2 (상위 폴더의 쓰기 권한 제거 후, 삭제)
 ```bash
 hcv70714678@GNIA-C202-D06:/srv/practice$ echo "test" > readonly.txt
 
@@ -282,12 +281,11 @@ drwxr-xr-x 3 root        root        4096 Dec 22 19:51 ..
 
     • /srv/practice: 권한을 변경할 대상 경로입니다.  
 
-
 ```bash
 # 폴더의 "소유자의 쓰기권한" 제거.
 hcv70714678@GNIA-C202-D06:/srv/practice$ chmod u-w /srv/practice
 
-# 폴더의 소유자 권한 확인.('.' 이나 /srv/practice 은 동일함).
+# 폴더의 소유자 권한(r-x) 확인.('.' 이나 /srv/practice 은 동일함).
 hcv70714678@GNIA-C202-D06:/srv/practice$ ls -ld .
 dr-xr-xr-x 2 hcv70714678 hcv70714678 4096 Dec 22 21:16 .
 hcv70714678@GNIA-C202-D06:/srv/practice$ ls -ld /srv/practice/
@@ -317,24 +315,24 @@ drwxr-xr-x 2 hcv70714678 hcv70714678 4096 Dec 22 21:16 /srv/practice/
 | 시도 | 파일이 남았는가 | 거부 메시지 |
 |---|---|---|
 | 1. 그대로 삭제 | 남지 않음 (확인 물음에 `y` 입력 후 삭제) | 없음 |
-| 2. 디렉토리 쓰기 권한 제거 후 삭제 | 남음 | `rm: cannot remove 'readonly.txt': Permission denied` |
+| 2. 폴더 쓰기 권한 제거 후 삭제 | 남음 | `rm: cannot remove 'readonly.txt': Permission denied` |
 
 #### ✍ $\color{red}{\text{두 결과가 달랐던 이유}}$
 
-> #### _리눅스에서 파일의 생성·삭제·교체는 파일 자체의 권한이 아니라, 상위 폴더(/srv/practice)의 "쓰기(w)" 권한에 의해 결정됨._
+> #### _리눅스에서 파일의 생성·삭제·수정은 파일 자체의 권한이 아니라, 상위 폴더(/srv/practice)의 "쓰기(w)" 권한에 의해 결정됨._
 
 #### ✍ $\color{red}{\text{rwx 대응표}}$
 
 | 대상 | r로 할 수 있던 것 | w로 할 수 있던 것 | x로 할 수 있던 것 | 숫자 표기 |
 |---|---|---|---|---|
 | 파일 | 내용 읽기 (`cat`) | 내용 수정 (`>>`) | 직접 실행 (`./파일`, 셸 파일은 r도 필요) | 444 (r만 켜짐) |
-| 디렉토리 | 이름 목록 보기 (`ls`) | 파일 생성·삭제 (x도 필요) | 진입 (`cd`), 안의 파일 접근 | 555 (r, x 켜짐, w 꺼짐) |
+| 폴더 | 이름 목록 보기 (`ls`) | 파일 생성·삭제 (x도 필요) | 진입 (`cd`), 안의 파일 접근 | 555 (r, x 켜짐, w 꺼짐) |
 
 ---
 
 ### 🗂️ 4-3. 공유 디렉토리 그룹 경계
 
-`/srv/practice/shared`는 `devteam` 구성원만 읽고 쓰게 한다. `2770`의 `770`은 소유자와 그룹만 rwx를 허용하고, 앞의 `2`(setgid)는 안에 만든 파일이 `devteam` 그룹을 이어받게 한다.
+`/srv/practice/shared`는 `devteam` 구성원만 읽고 쓰게 합니다. `2770`의 `770`은 소유자와 그룹만 rwx를 허용하고, 앞의 `2`(setgid)는 안에 만든 파일이 `devteam` 그룹을 이어받게 합니다.
 
 ```bash
 # /srv/practice 디렉터리 아래에 shared라는 새 폴더를 생성.
@@ -343,12 +341,12 @@ hcv70714678@GNIA-C202-D06:/srv/practice$ mkdir shared
 # shared 폴더의 소유자(Owner)를 root, 소유 그룹(Group)을 devteam으로 변경.
 # 핵심 의도: 소유자를 root로 둠으로써, 이후 devteam에 속한 일반 사용자들이
 # shared 폴더에 접근할 때 소유자 권한(u)이 아닌 그룹 권한(g)을 일관되게
-# 적용받도록 하기위해.(실습하기위해).
+# 적용받도록 하기위해서.(실습용).
 hcv70714678@GNIA-C202-D06:/srv/practice$ sudo chown root:devteam shared/
 [sudo] password for hcv70714678:
 ```
 
-### 💡 chmod 2770
+### 💡 chmod 2770 의미
  
 | 자릿수|	값|	의미|	설명|
 |---|---|---|---|
@@ -359,13 +357,13 @@ hcv70714678@GNIA-C202-D06:/srv/practice$ sudo chown root:devteam shared/
 
 ```bash
 # 폴더 권한 변경.
-# 2770(SetGID)을 걸어두면 이 폴더안에서 누가 파일을 만들든 소유 그룹이 무조건 devteam으로
-# 고정되므로 팀원 간 협업 공유 폴더로 완벽하게 동작함.
+# 2770(SetGID)을 걸어두면 이 폴더안에서 누가 파일을 만들든 소유 그룹이
+# 무조건 devteam으로 고정되므로 팀원 간 협업 공유 폴더로 완벽하게 동작함.
 hcv70714678@GNIA-C202-D06:/srv/practice$ sudo chmod 2770 shared/
 
-# 원래 그룹 권한은 rwx(읽기·쓰기·실행)여야 하지만, chmod 2770의 맨 앞자리 **2(SetGID)**가
-# 적용되면서 실행 권한 자리(x)가 **s**로 바뀌어 표시된 것.
-# 소문자 s (rws)의 뜻: 기존 실행 권한(x)이 있는 상태에서 SetGID 특수 권한까지 함께 켜졌다는 표시.
+# 원래 그룹 권한은 rwx(읽기·쓰기·실행)여야 하지만, chmod 2770의
+# 맨 앞자리 2(SetGID)가 적용되면서 실행 권한 자리(x)가 's'로 바뀌어 
+# 기존 실행 권한(x)이 있는 상태에서 SetGID 특수 권한까지 함께 켜졌다는 표시.
 hcv70714678@GNIA-C202-D06:/srv/practice$ ls -ld shared/
 drwxrws--- 2 root devteam 4096 Dec 23 15:49 shared/
 ```
@@ -390,7 +388,7 @@ devuser@GNIA-C202-D06:/srv/practice$ echo "hello" > shared/memo.txt
 devuser@GNIA-C202-D06:/srv/practice$ cat shared/memo.txt
 hello
 
-# 폴더 생성됨을 확인.
+# memo.txt 파일 생성됨을 확인.
 devuser@GNIA-C202-D06:/srv/practice$ ls -l shared/
 total 4
 -rw-rw-r-- 1 devuser devteam 6 Dec 23 17:47 memo.txt
@@ -417,19 +415,20 @@ guestuser@GNIA-C202-D06:/srv$ id guestuser
 uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
 
 # 폴더의 기타 사용자(other) 권한이 '---'(모든 권한 없음)으로 설정되어 있어,
-# devteam 그룹에 속하지 않은 guestuser의 접근이 완전히 차단되었기 때문.
+# devteam 그룹에 속하지 않은 guestuser의 접근이 완전히 차단됨.
 guestuser@GNIA-C202-D06:/srv$ ls practice/shared/
 ls: cannot open directory 'practice/shared/': Permission denied
 
 # 현재 shared 디렉터리 권한은 drwxrws---로, devteam 그룹이 아닌 guestuser에게는 
-# '---'(진입 x 권한 없음)가 적용됩니다. 따라서 memo.txt 파일 자체에 읽기 권한이 있더라도
-# 문이 잠긴 shared 폴더를 통과하지 못해 Permission denied가 발생함.
+# '---'(진입 x 권한 없음)가 적용됩니다.
+# 따라서 memo.txt 파일 자체에 읽기 권한이 있더라도 문이 잠긴 
+# shared 폴더를 통과하지 못해 Permission denied가 발생함.
 guestuser@GNIA-C202-D06:/srv/practice$ cat shared/memo.txt
 cat: shared/memo.txt: Permission denied
 
-# 리눅스에서 특정 폴더 안에 새 파일(memo2.txt)을 생성(touch)하려면 대상 폴더(shared)에 대해
-# 진입(x)과 쓰기(w) 권한이 모두 필요함. 폴더에 기타 사용자(other)의 쓰기(w) 및 진입(x) 권한이
-# 없기 때문.
+# 리눅스에서 특정 폴더 안에 새 파일(memo2.txt)을 생성(touch)하려면
+# 대상 폴더(shared)에 대해 진입(x)과 쓰기(w) 권한이 모두 필요함.
+# 폴더에 기타 사용자(other)의 쓰기(w) 및 진입(x) 권한이 없기 때문.
 guestuser@GNIA-C202-D06:/srv/practice$ touch shared/memo2.txt
 touch: cannot touch 'shared/memo2.txt': Permission denied
 
@@ -445,23 +444,23 @@ total 4
 -rw-rw-r-- 1 devuser devteam 6 Dec 23 19:52 memo.txt
 ```
 
-#### ✍ 소유자, 그룹, 기타 중 어느 자리가 `guestuser`를 거부했는가?
+#### ✍ $\color{red}{\text{소유자, 그룹, 기타 중 어느 자리가 `guestuser`를 거부했는가?}}$
 
-> 소유자가 root도 아니고 devteam 그룹 소속도 아니므로 기타 사용자(other) 권한인 '---'만 적용.(접근권한없음).
+> guestuser 계정은 shared 폴더의 소유자가 root도 아니고 devteam 그룹 소속도 아니므로 기타 사용자(other) 권한인 '---'만 적용됨. 따라서 폴더에 대한 접근권한 없음.
 
 ---
 
 ### 4-5. 프로세스 실행 계정 확인
 
-프로세스는 실행한 계정의 권한으로 동작한다.
+프로세스는 실행한 계정의 권한으로 동작하는 것을 실습.
 
 ```bash
 # 현재 로그인한 사용자 소유로 300초간 대기하는 프로세스를 백그라운드(&)에서 실행함.
 hcv70714678@GNIA-C202-D06:/srv$ sleep 300 &
 [1] 74593
 
-# 다음에 실행할 sudo sleep 300 &가 백그라운드에서 비밀번호 입력을 기다리며 멈추지 않도록,
-# 미리 sudo 인증(비밀번호 입력)을 갱신함.
+# 다음에 실행할 sudo sleep 300 &가 백그라운드에서 비밀번호 입력을 기다리며
+# 멈추지 않도록, 미리 sudo 인증(비밀번호 입력)을 갱신함.
 hcv70714678@GNIA-C202-D06:/srv$ sudo -v
 
 # root 소유로 300초간 대기하는 프로세스를 백그라운드에서 실행.
@@ -489,7 +488,7 @@ hcv70714678@GNIA-C202-D06:/srv$ kill 74593
 hcv70714678@GNIA-C202-D06:/srv$ ps -eo user:20,pid,comm | grep sleep
 [1]+  Terminated              sleep 300
 
-# sleep 프로세스 종료를 확인함.
+# sleep 프로세스를 확인함.
 hcv70714678@GNIA-C202-D06:/srv$ ps -eo user:20,pid,comm | grep sleep
 hcv70714678@GNIA-C202-D06:/srv$
 ```
@@ -497,10 +496,12 @@ hcv70714678@GNIA-C202-D06:/srv$
 ### 💡 kill %1
     • %1의 의미: PID(74593) 대신 셸이 부여한 작업 번호(Job ID [1])를 가리킴.
 
-    • %번호 표기법은 현재 셸(Bash)의 내장 기능에만 인식되므로, sudo kill %2처럼 sudo 뒤에 %2를 붙이면
-      sudo가 %2를 해석하지 못해 오류가 납니다. root 프로세스는 반드시 sudo kill 74633처럼 실제 PID로 종료해야 합니다.
+    • %번호 표기법은 현재 셸(Bash)의 내장 기능에만 인식되므로,
+      sudo kill %2처럼 sudo 뒤에 %2를 붙이면
+      sudo가 %2를 해석하지 못해 오류가 납니다.
+      root 프로세스는 반드시 sudo kill 74633처럼 실제 PID로 종료해야 합니다.
 
-#### ✍ 두 프로세스의 차이, `kill`이 거부된 이유, `sudo`를 써야 하는 범위
+#### ✍ $\color{red}{\text{두 프로세스의 차이, `kill`이 거부된 이유, `sudo`를 써야 하는 범위}}$
 
 #### 1. 두 프로세스의 차이
 
@@ -521,4 +522,3 @@ hcv70714678@GNIA-C202-D06:/srv$
 #### 3. `sudo`를 써야 하는 범위
 
     sudo는 일반 사용자 권한의 한계를 넘어 시스템 자원이나 타인(root)의 자원을 제어할 때만 제한적으로 사용해야함.
-
