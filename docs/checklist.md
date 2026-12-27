@@ -129,9 +129,24 @@ hcv70714678@GNIA-C202-D06:~$ id guestuser
 uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
 ```
 
+#### ✍ 계정마다 권한을 주지 않고 그룹으로 묶은 이유
+
+파일 하나에는 소유자 1명과 그룹 1개만 지정할 수 있다. 여러 명에게 같은 권한을 주려면 그룹으로 묶는 것이 기본 방법이다.
+
+| 상황 | 그룹 없이 관리 | `devteam` 그룹으로 관리 |
+|---|---|---|
+| 팀원 1명 추가 | 공유 폴더마다 권한을 다시 설정 | `sudo usermod -aG devteam 새계정` 한번만 실행 |
+| 팀원 1명 제외 | 폴더마다 찾아서 권한 회수 | `sudo gpasswd -d 계정 devteam` 한번만 실행 |
+| 계정 10명, 폴더 5개 | 최대 10 × 5 = 50건 관리 | 그룹 가입 10건 + 폴더 설정 5건 = 15건 |
+| 누가 접근 가능한지 확인 | 폴더마다 확인 | `getent group devteam` 한 줄 |
+
+계정이 늘어도 `shared`의 권한(`2770`)은 그대로 두고 그룹 명단만 바꾸면 된다. 설정을 빠뜨리거나 퇴사자의 권한이 남는 실수도 줄어든다.
+
+> 주의: 그룹 변경은 다시 로그인해야 적용된다. `-a` 없이 `usermod -G`만 쓰면 기존 보조 그룹에서 빠진다.
+
 ** 계정 전환 확인 **
 
-    앞서 만든 'devuser'와 'guestuser' 계정으로 각각 로그인(전환)하여 현재 계정이 정상적으로 바뀌었는지 확인한 뒤, 다시 원래의 기본 계정(hcv70714678)으로 돌아오는 테스트 과정.
+    앞서 만든 'devuser'와 'guestuser' 계정으로 각각 로그인(전환)하여 현재 계정이 정상적으로 바뀌었는지 확인한 뒤, 다시 원래의 기본 계정(hcv70714678)으로 돌아오는 테스트.
 
 💡[참고: devuser 비밀번호는 1234, guestuser 비밀번호는 5678]
 
@@ -310,6 +325,20 @@ hcv70714678@GNIA-C202-D06:/srv/practice$ ls -ld /srv/practice/
 drwxr-xr-x 2 hcv70714678 hcv70714678 4096 Dec 22 21:16 /srv/practice/
 ```
 
+#### 💡 같은 작업을 하는 다른 명령
+
+| 하려는 작업 | 이 실습에서 쓴 명령 | 다른 방법 |
+|---|---|---|
+| 파일을 읽기 전용으로 | `chmod 444 readonly.txt` | `chmod a=r readonly.txt` |
+| 폴더의 소유자 쓰기 제거 | `chmod u-w /srv/practice` | `chmod 555 /srv/practice` (755였을 때) |
+| 공유 폴더 권한 | `chmod 2770 shared` | `chmod u=rwx,g=rwxs,o= shared` |
+| 소유자·그룹 변경 | `chown root:devteam shared` | `chown root shared` + `chgrp devteam shared` |
+| 그룹에 계정 추가 | `usermod -aG devteam devuser` | `gpasswd -a devuser devteam` |
+| 공유 폴더 생성부터 권한까지 | `mkdir` + `chown` + `chmod` | `install -d -o root -g devteam -m 2770 shared` |
+
+- **숫자 방식(`555`)**: 전체 권한을 한 번에 정한다. 최종 상태가 분명하지만 기존 권한을 모두 덮어쓴다.
+- **기호 방식(`u-w`)**: 지정한 자리만 바꾼다. 쓰기 권한만 뺐다가 되돌리는 실습이라 이 방식을 골랐다.
+
 #### 📒 결과 비교
 
 | 시도 | 파일이 남았는가 | 거부 메시지 |
@@ -450,7 +479,7 @@ total 4
 
 ---
 
-### 4-5. 프로세스 실행 계정 확인
+### 🗂️ 4-5. 프로세스 실행 계정 확인
 
 프로세스는 실행한 계정의 권한으로 동작하는 것을 실습.
 
@@ -522,3 +551,51 @@ hcv70714678@GNIA-C202-D06:/srv$
 #### 3. `sudo`를 써야 하는 범위
 
     sudo는 일반 사용자 권한의 한계를 넘어 시스템 자원이나 타인(root)의 자원을 제어할 때만 제한적으로 사용해야함.
+
+---
+
+### 🗂️ 4-6. 최소 권한 원칙의 장점과 불편
+
+| 실습에서 겪은 불편 | 실제 메시지 | 해결 방법 | 대신 얻은 안전 |
+|---|---|---|---|
+| `shared`를 만든 내 계정도 들어가지 못함 | `ls: cannot open directory 'shared/': Permission denied` | `sudo -u devuser ls -l shared/`로 확인 | 그룹 밖 계정은 예외 없이 차단 |
+| `devuser`가 `/srv/practice`에 파일을 못 만듦 | `touch: cannot touch 'test_devuser': Permission denied` | 허용된 `shared` 안에서 작업 | 다른 사람의 작업 폴더를 건드리지 못함 |
+| root가 실행한 `sleep`을 종료하지 못함 | `kill: (74633) - Operation not permitted` | `sudo kill 74633` | 시스템 프로세스를 실수로 끄지 못함 |
+
+> **정리**: 최소 권한은 작업 단계를 늘리지만 실수와 사고의 범위를 줄인다. 불편하다고 `777`로 열지 않고, 필요한 계정만 그룹에 넣거나 필요한 명령에만 `sudo`를 쓴다.
+
+---
+
+### 🗂️ 4-7. 과도한 권한의 위험과 점검
+
+```bash
+cd /srv/practice
+mkdir risk && chmod 777 risk
+sudo -u devuser bash -c 'echo "important" > risk/report.txt'
+ls -ld risk ; ls -l risk
+sudo -u guestuser rm -f risk/report.txt   # 오류 없이 삭제됨
+ls -l risk                                # total 0
+
+sudo find /srv/practice -perm -0002 ! -type l -ls   # risk가 검색됨
+chmod 770 risk
+sudo -u guestuser touch risk/again.txt              # Permission denied
+sudo find /srv/practice -perm -0002 ! -type l -ls   # 아무것도 안 나옴
+```
+
+`guestuser`는 `report.txt`의 소유자도 아니고 파일 쓰기 권한도 없었다. 그런데도 상위 폴더가 `777`이라 삭제할 수 있었다.
+
+| 과도한 권한 | 왜 위험한가 |
+|---|---|
+| 폴더 `777` | 서버의 모든 계정이 남의 파일을 지우거나 바꿔치기할 수 있다 |
+| 파일 `666` | 누구나 내용을 고칠 수 있다 |
+| 불필요한 `sudo` 권한 | 실수 한 번이 시스템 전체에 영향을 준다 |
+| 프로그램을 root로 실행 | 프로그램이 뚫리면 공격자도 root 권한을 얻는다 |
+>.
+
+| 점검 포인트 | 확인 명령어 | 정상 기준 |
+|---|---|---|
+| 기타 사용자 자리 | `ls -ld /srv/practice/shared` | 끝 세 자리가 `---` |
+| 누구나 쓸 수 있는 파일·폴더 | `sudo find /srv/practice -perm -0002 ! -type l -ls` | 출력 없음 |
+| 그룹 구성원 | `getent group devteam` | 필요한 계정만 있음 |
+| 관리자 권한 계정 | `getent group sudo` | `devuser`, `guestuser` 없음 |
+| root로 도는 프로세스 | `ps -eo user:20,pid,comm` | 내가 띄운 불필요한 root 프로세스 없음 |
