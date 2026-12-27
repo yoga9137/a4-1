@@ -18,8 +18,8 @@
 | 읽기 전용 파일 삭제 2회 | `rm`, `rm -f`, `ls -l` | [4-2](#️-4-2-읽기-전용-파일-삭제-실험) |
 | 공유 디렉토리 권한 | `ls -ld /srv/practice/shared` | [4-3](#️-4-3-공유-디렉토리-그룹-경계) |
 | 그룹 안 계정 접근 | `cat`, `ls -l` | [4-3](#-시도-1-그룹-안-계정성공) |
-| 그룹 밖 계정 접근 | `cat`, `touch` | [4-3](#-시도-2-상위-폴더의-쓰기-권한-제거-후-삭제) |
-| 프로세스 실행 계정 | `ps -eo user:20,pid,comm` | [4-5](#4-5-프로세스-실행-계정-확인)|
+| 그룹 밖 계정 접근 | `cat`, `touch` | [4-3](#-시도-2-그룹-밖-계정거부) |
+| 프로세스 실행 계정 | `ps -eo user:20,pid,comm` | [4-5](#️-4-5-프로세스-실행-계정-확인)|
 | 읽기 권한 복구 | `ls -l read.txt` | [4-4](failure-recovery.md) |
 | 실행 권한 복구 | `ls -l run.sh`, `echo $?` | [4-4](failure-recovery.md) |
 | 진입 권한 복구 | `ls -ld locked` | [4-4](failure-recovery.md) |
@@ -312,8 +312,9 @@ hcv70714678@GNIA-C202-D06:/srv/practice$ ls -al readonly.txt
 
 # readonly.txt 파일 삭제. -> "권한이 거부되었습니다"
 # chmod u-w /srv/practice로 폴더에 대한 쓰기(w) 권한을 뺐기 때문에,
-# 이후 해당 폴더 안에 새 파일을 만들거나(touch, mkdir), 수정하거나,
-# 삭제하려고 할 때 소유자 본인에게도 Permission denied가 뜹니다.(중요함).
+# 이후 해당 폴더 안에 새 파일을 만들거나(touch, mkdir), 삭제하려고 할 때
+# 소유자 본인에게도 Permission denied가 뜹니다.(중요함).
+# 즉, 생성·삭제만 상위 폴더의 'w'이고, 내용 수정은 파일 자체의 'w' 가 결정.(중요함).
 hcv70714678@GNIA-C202-D06:/srv/practice$ rm -rf readonly.txt
 rm: cannot remove 'readonly.txt': Permission denied
 
